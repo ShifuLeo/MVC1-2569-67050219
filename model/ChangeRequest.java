@@ -1,7 +1,6 @@
 package model;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import model.RequestStatus;
 
 public class ChangeRequest {
     private String id;
@@ -10,7 +9,6 @@ public class ChangeRequest {
     private String newRole;
     private RequestStatus status;
     private Map<String , Vote> comments;
-
 
     public ChangeRequest(String id, String requesterId, String targetId, String newRole) {
         this.id = id;

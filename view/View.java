@@ -21,7 +21,7 @@ public class View {
         System.out.println("Select Menu: ");
         return Integer.parseInt(sc.nextLine());
     }
-
+    //R2 Show list of MemberId, Member, Current role, Status
     public void displayMembers(Collection<Member> members) {
         System.out.println("\n===== Member List =====");
         System.out.printf("%-6s %-15s %-15s %-10s\n", "ID", "Name", "Role", "Status");
@@ -31,7 +31,7 @@ public class View {
                 m.getId(), m.getName(), m.getRole(), (m.isActive() ? "Active" : "Inactive"));
         }
     }
-
+    //R5 Summary
     public void displaySummary(List<ChangeRequest> requests, Map<String, Member> member) {
 
         System.out.println("\n===== Request Summary =====");

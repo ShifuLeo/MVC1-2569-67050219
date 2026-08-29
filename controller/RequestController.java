@@ -20,21 +20,29 @@ public class RequestController {
     }
 
     private void seed_data() {
-        members.put("M01", new Member("M01", "Alice", "Leader", true));
-        members.put("M02", new Member("M02", "Bob", "Member", true));
-        members.put("M03", new Member("M03", "Charlie", "Treasurer", true));
-        members.put("M04", new Member("M04", "David", "Member", true));
-        members.put("M05", new Member("M05", "Eve", "Secretary", true));
 
-        requests.add(new ChangeRequest("C01", "M01", "M02", "EDITOR"));
-        requests.add(new ChangeRequest("C02", "M02", "M03", "EDITOR"));
-        requests.add(new ChangeRequest("C03", "M03", "M04", "EDITOR"));
-        requests.add(new ChangeRequest("C04", "M04", "M05", "EDITOR"));
+        members.put("M01", new Member("M01", "Alice", "ACTOR", true));
+        members.put("M02", new Member("M02", "Bob", "WRITER", true));
+        members.put("M03", new Member("M03", "Charlie", "EDITOR", true));
+        members.put("M04", new Member("M04", "David", "CAMERAMAN", true));
+        members.put("M05", new Member("M05", "Eve", "DIRECTOR", true));
 
+        ChangeRequest c01 = new ChangeRequest("C01", "M01", "M02", "EDITOR");
+        ChangeRequest c02 = new ChangeRequest("C02", "M02", "M03", "CREATOR");
+        ChangeRequest c03 = new ChangeRequest("C03", "M03", "M04", "EDITOR");
+        ChangeRequest c04 = new ChangeRequest("C04", "M04", "M05", "PRODUCER");
+
+        c01.getComment().put("M03", new Vote("C01", "M03", Comment.APPROVE));
+        c02.getComment().put("M04", new Vote("C02", "M04", Comment.REJECT));
+        c04.getComment().put("M04", new Vote("C04", "M01", Comment.APPROVE));
+        requests.add(c01);
+        requests.add(c02);
+        requests.add(c03);
+        requests.add(c04);
     }
 
     public void menuControl() {
-        boolean menu = true; // ยังคงอยู่ในหน้าเมนู จนกว่าจะกด 0 โดยการเปลี่ยน menu = false
+        boolean menu = true;
         while (menu) {
             int m = view.menuVeiw();
             switch (m) {
@@ -50,7 +58,7 @@ public class RequestController {
                     cancelRequest();
                     break;
 
-                case 4 :
+                case 4:
                     comment();
                     break;
                 case 5:
@@ -59,7 +67,6 @@ public class RequestController {
                 case 6:
                     view.showNoti("Exit");
                     menu = false;
-            
 
                 default:
                     view.showError("Invalid Input");
@@ -69,6 +76,7 @@ public class RequestController {
 
     }
 
+    // R2 Create Change role request
     private void createRequest() {
         view.displayMembers(members.values());
         String requesterId = view.inputPromt("ID Requester");
@@ -83,13 +91,13 @@ public class RequestController {
             return;
         }
 
-        // R2 ผู้เสนอเป็นสมาชิกเป้าหมายไม่ได้
+        // R2 Target must not be Requester
         if (requesterId.equals(targetId)) {
             view.showError("Target must not be Requester");
             return;
         }
 
-        // R2 ผู้ถูกเสนอมีคำขอรอพิจารณาได้ 1 คำขอ
+        // R2 1 Target 1 request pending
         boolean Pending = false;
         for (ChangeRequest r : requests) {
             if (r.getTargetId().equals(targetId) && r.getStatus() == RequestStatus.PENDING) {
@@ -106,9 +114,10 @@ public class RequestController {
         String reqId = String.format("C%02d", requestCounter++);
         ChangeRequest req = new ChangeRequest(reqId, requesterId, targetId, newRole);
         requests.add(req);
-        view.showNoti("Requset created success Request Status is" + req.getStatus());
+        view.showNoti("Requset created success Request Status is " + req.getStatus());
     }
 
+    // R5
     private void cancelRequest() {
         String requesterId = view.inputPromt("Enter requestId");
         String reqId = view.inputPromt("Enter RequstId");
@@ -118,12 +127,12 @@ public class RequestController {
             view.showError("Request Not found");
             return;
         }
-
+        // cancel request by reqeuster
         if (!req.getRequesterId().equals(requesterId)) {
             view.showError("You cannot cancel this request");
             return;
         }
-
+        // Status must be PENDING
         if (req.getStatus() != RequestStatus.PENDING) {
             view.showError("You cannot cancel this request");
             return;
@@ -170,12 +179,12 @@ public class RequestController {
             return;
         }
 
-        // ผู้เสนอและสมาชิกเป้าหมายไม่มีสิทธิ์ลงความเห็น
-        if (voterId.equalsIgnoreCase(req.getRequesterId()) || voterId.equalsIgnoreCase(req.getTargetId())) {
+        // R3 requester and Target can not vote
+        if (voterId.equals(req.getRequesterId()) || voterId.equals(req.getTargetId())) {
             view.showError("You cant vote");
             return;
         }
-
+        // R3 1 vote per member
         if (req.getComment().containsKey(voterId)) {
             view.showError("You already voted");
             return;
@@ -185,27 +194,26 @@ public class RequestController {
         Comment type;
         if ("1".equals(voteInput)) {
             type = Comment.APPROVE;
-        } else if ("2".equals(voteInput)){
+        } else if ("2".equals(voteInput)) {
             type = Comment.REJECT;
-        }else{
+        } else {
             view.showError("Invalid input");
             return;
         }
-        req.getComment().put(voterId, new Vote(voterId, type));
-
-        req.getComment().put(voterId, new Vote(voterId, type));
+        req.getComment().put(voterId, new Vote(voterId,voter.getId(), type));
         view.showNoti("Vote Successfully");
 
         evaluateRequestStatus(req);
     }
 
+    // R4 Appove/Reject >=2
     private void evaluateRequestStatus(ChangeRequest req) {
         if (req.getApprovedCount() >= 2) {
             req.setStatus(RequestStatus.APPROVED);
             Member target = members.get(req.getTargetId());
             target.setRole(req.getNewRole());
             view.showNoti("Requset " + req.getId() + " Aprroved");
-        } 
+        }
 
         else if (req.getRejectedCount() >= 2) {
             req.setStatus(RequestStatus.REJECTED);
