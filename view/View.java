@@ -23,9 +23,9 @@ public class View {
     }
 
     public void displayMembers(Collection<Member> members) {
-        System.out.println("\n--- รายชื่อสมาชิก ---");
-        System.out.printf("%-6s %-15s %-15s %-10s\n", "ID", "ชื่อ", "บทบาทปัจจุบัน", "สถานะ");
-        System.out.println("--------------------------------------------------");
+        System.out.println("\n===== Member List =====");
+        System.out.printf("%-6s %-15s %-15s %-10s\n", "ID", "Name", "Role", "Status");
+        System.out.println("-==================================================");
         for (Member m : members) {
             System.out.printf("%-6s %-15s %-15s %-10s\n", 
                 m.getId(), m.getName(), m.getRole(), (m.isActive() ? "Active" : "Inactive"));
@@ -34,30 +34,30 @@ public class View {
 
     public void displaySummary(List<ChangeRequest> requests, Map<String, Member> member) {
 
-        System.out.println("\n--- สรุปรายการคำขอแยกตามสถานะ ---");
+        System.out.println("\n===== Request Summary =====");
         for (RequestStatus status : RequestStatus.values()) {
-            System.out.println("\n[ สถานะ: " + status + " ]");
+            System.out.println("\n[ Status: " + status + " ]");
             List<ChangeRequest> filtered = requests.stream()
                 .filter(r -> r.getStatus() == status)
                 .toList();
 
             if (filtered.isEmpty()) {
-                System.out.println("  (ไม่มีคำขอ)");
+                System.out.println("  (Request Empty)");
                 continue;
             }
 
             for (ChangeRequest req : filtered) {
                 Member requestMember = member.get(req.getRequesterId());
                 Member target = member.get(req.getTargetId());
-                System.out.printf("  - คำขอ: %s | ผู้เสนอ: %s | สมาชิกเป้าหมาย: %s\n", 
+                System.out.printf("  - Request: %s | Requester: %s | TargetMember: %s\n", 
                     req.getId(), requestMember.getName(), target.getName());
-                System.out.printf("    บทบาทใหม่ที่เสนอ: %s | บทบาทปัจจุบัน: %s\n", 
+                System.out.printf("    New Role: %s | Current Role: %s\n", 
                     req.getNewRole(), target.getRole());
-                System.out.printf("    ผลโหวต -> อนุมัติ: %d | ไม่อนุมัติ: %d\n", 
+                System.out.printf("    Vote Result -> Approved: %d | Rejected: %d\n", 
                     req.getApprovedCount(), req.getRejectedCount());
 
                 if (!req.getComment().isEmpty()) {
-                    System.out.print("    รายละเอียดการโหวต: ");
+                    System.out.print("    Details: ");
                     req.getComment().forEach((voterId, vote) -> {
                         System.out.print(member.get(voterId).getName() + "(" + vote.getComment() + ") ");
                     });

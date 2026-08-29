@@ -33,7 +33,7 @@ public class RequestController {
 
     }
 
-    public void menuControl(){
+    public void menuControl() {
         boolean menu = true; // ยังคงอยู่ในหน้าเมนู จนกว่าจะกด 0 โดยการเปลี่ยน menu = false
         while (menu) {
             int m = view.menuVeiw();
@@ -42,46 +42,63 @@ public class RequestController {
                     view.displayMembers(members.values());
                     break;
 
-                case 2: createRequest();
+                case 2:
+                    createRequest();
+                    break;
 
+                case 3:
+                    cancelRequest();
+                    break;
+
+                case 4 :
+                    comment();
+                    break;
+                case 5:
+                    view.displaySummary(requests, members);
+                    break;
+                case 6:
+                    view.showNoti("Exit");
+                    menu = false;
             
+
                 default:
+                    view.showError("Invalid Input");
                     break;
             }
         }
 
     }
 
-    private void createRequest(){
+    private void createRequest() {
         view.displayMembers(members.values());
-        String requesterId = view.inputPromt("ID Requester : ");
-        String targetId = view.inputPromt("ID TargetMember: ");
-        String newRole = view.inputPromt("New Role : ");
+        String requesterId = view.inputPromt("ID Requester");
+        String targetId = view.inputPromt("ID TargetMember");
+        String newRole = view.inputPromt("New Role");
 
         Member requester = members.get(requesterId);
         Member target = members.get(targetId);
 
-        if(requester == null || target == null){
+        if (requester == null || target == null) {
             view.showError("Member not found");
             return;
         }
 
-        //R2 ผู้เสนอเป็นสมาชิกเป้าหมายไม่ได้
-        if(requesterId.equals(targetId)){
+        // R2 ผู้เสนอเป็นสมาชิกเป้าหมายไม่ได้
+        if (requesterId.equals(targetId)) {
             view.showError("Target must not be Requester");
             return;
         }
 
-        //R2 ผู้ถูกเสนอมีคำขอรอพิจารณาได้ 1 คำขอ
+        // R2 ผู้ถูกเสนอมีคำขอรอพิจารณาได้ 1 คำขอ
         boolean Pending = false;
-        for(ChangeRequest r : requests){
-            if(r.getTargetId().equals(targetId) && r.getStatus() == RequestStatus.PENDING){
+        for (ChangeRequest r : requests) {
+            if (r.getTargetId().equals(targetId) && r.getStatus() == RequestStatus.PENDING) {
                 Pending = true;
                 break;
             }
         }
 
-        if(Pending){
+        if (Pending) {
             view.showError("Target already has request");
             return;
         }
@@ -89,34 +106,111 @@ public class RequestController {
         String reqId = String.format("C%02d", requestCounter++);
         ChangeRequest req = new ChangeRequest(reqId, requesterId, targetId, newRole);
         requests.add(req);
-        view.showNoti("Requset created success");
+        view.showNoti("Requset created success Request Status is" + req.getStatus());
     }
 
-    private void cancelRequest(){
-        String requestId = view.inputPromt("Enter requestId");
+    private void cancelRequest() {
+        String requesterId = view.inputPromt("Enter requestId");
         String reqId = view.inputPromt("Enter RequstId");
 
         ChangeRequest req = findRequest(reqId);
-        if(req == null){
+        if (req == null) {
             view.showError("Request Not found");
             return;
         }
 
-        if(!req.getRequesterId().equals(requestId)){
-            view.showError("");
+        if (!req.getRequesterId().equals(requesterId)) {
+            view.showError("You cannot cancel this request");
+            return;
         }
-        
+
+        if (req.getStatus() != RequestStatus.PENDING) {
+            view.showError("You cannot cancel this request");
+            return;
+        }
+
+        if (!req.getComment().isEmpty()) {
+            view.showError("You cannot cancel this request");
+            return;
+        }
+
+        req.setStatus(RequestStatus.CANCCELLED);
+        view.showNoti("Cancel " + reqId + "Successfully");
 
     }
 
-    private ChangeRequest findRequest(String id){
-        for(ChangeRequest r: requests){
-            if(r.getId().equals(id)){
+    private ChangeRequest findRequest(String id) {
+        for (ChangeRequest r : requests) {
+            if (r.getId().equals(id)) {
                 return r;
             }
         }
         return null;
     }
 
+    private void comment() {
+        String voterId = view.inputPromt("VoterId");
+        Member voter = members.get(voterId);
+
+        if (voter == null || !voter.isActive()) {
+            view.showError("Onnly Active Member");
+            return;
+        }
+
+        String reqId = view.inputPromt("RequestId");
+        ChangeRequest req = findRequest(reqId);
+
+        if (req == null) {
+            view.showError("Request Not Found");
+            return;
+        }
+
+        if (req.getStatus() != RequestStatus.PENDING) {
+            view.showError("This request already completed");
+            return;
+        }
+
+        // ผู้เสนอและสมาชิกเป้าหมายไม่มีสิทธิ์ลงความเห็น
+        if (voterId.equalsIgnoreCase(req.getRequesterId()) || voterId.equalsIgnoreCase(req.getTargetId())) {
+            view.showError("You cant vote");
+            return;
+        }
+
+        if (req.getComment().containsKey(voterId)) {
+            view.showError("You already voted");
+            return;
+        }
+
+        String voteInput = view.inputPromt("comment (1: Approve / 2: Reject)");
+        Comment type;
+        if ("1".equals(voteInput)) {
+            type = Comment.APPROVE;
+        } else if ("2".equals(voteInput)){
+            type = Comment.REJECT;
+        }else{
+            view.showError("Invalid input");
+            return;
+        }
+        req.getComment().put(voterId, new Vote(voterId, type));
+
+        req.getComment().put(voterId, new Vote(voterId, type));
+        view.showNoti("Vote Successfully");
+
+        evaluateRequestStatus(req);
+    }
+
+    private void evaluateRequestStatus(ChangeRequest req) {
+        if (req.getApprovedCount() >= 2) {
+            req.setStatus(RequestStatus.APPROVED);
+            Member target = members.get(req.getTargetId());
+            target.setRole(req.getNewRole());
+            view.showNoti("Requset " + req.getId() + " Aprroved");
+        } 
+
+        else if (req.getRejectedCount() >= 2) {
+            req.setStatus(RequestStatus.REJECTED);
+            view.showNoti("Requset " + req.getId() + " Rejected");
+        }
+    }
 
 }
