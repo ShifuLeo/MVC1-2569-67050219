@@ -67,18 +67,14 @@ public class View {
         }
 
     }
-    public void showError(String err){
-        System.out.println("Error : " + err);
-
-    }
 
     public String inputPromt(String msg){
         System.out.println(msg + ": ");
         return sc.nextLine().trim();
     }
-
-    public void showNoti(String msg){
-        System.out.println("Notification: " + msg);
+    
+    public void showMessage(String msg){
+        System.out.println("Message: " + msg);
 
     }
 

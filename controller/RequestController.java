@@ -65,11 +65,11 @@ public class RequestController {
                     view.displaySummary(requests, members);
                     break;
                 case 6:
-                    view.showNoti("Exit");
+                    view.showMessage("Exit");
                     menu = false;
 
                 default:
-                    view.showError("Invalid Input");
+                    view.showMessage("Invalid Input");
                     break;
             }
         }
@@ -87,13 +87,13 @@ public class RequestController {
         Member target = members.get(targetId);
 
         if (requester == null || target == null) {
-            view.showError("Member not found");
+            view.showMessage("Member not found");
             return;
         }
 
         // R2 Target must not be Requester
         if (requesterId.equals(targetId)) {
-            view.showError("Target must not be Requester");
+            view.showMessage("Target must not be Requester");
             return;
         }
 
@@ -107,14 +107,14 @@ public class RequestController {
         }
 
         if (Pending) {
-            view.showError("Target already has request");
+            view.showMessage("Target already has request");
             return;
         }
 
         String reqId = String.format("C%02d", requestCounter++);
         ChangeRequest req = new ChangeRequest(reqId, requesterId, targetId, newRole);
         requests.add(req);
-        view.showNoti("Requset created success Request Status is " + req.getStatus());
+        view.showMessage("Requset created success Request Status is " + req.getStatus());
     }
 
     // R5
@@ -124,27 +124,27 @@ public class RequestController {
 
         ChangeRequest req = findRequest(reqId);
         if (req == null) {
-            view.showError("Request Not found");
+            view.showMessage("Request Not found");
             return;
         }
         // cancel request by reqeuster
         if (!req.getRequesterId().equals(requesterId)) {
-            view.showError("You cannot cancel this request");
+            view.showMessage("You cannot cancel this request");
             return;
         }
         // Status must be PENDING
         if (req.getStatus() != RequestStatus.PENDING) {
-            view.showError("You cannot cancel this request");
+            view.showMessage("You cannot cancel this request");
             return;
         }
 
         if (!req.getComment().isEmpty()) {
-            view.showError("You cannot cancel this request");
+            view.showMessage("You cannot cancel this request");
             return;
         }
 
         req.setStatus(RequestStatus.CANCCELLED);
-        view.showNoti("Cancel " + reqId + "Successfully");
+        view.showMessage("Cancel " + reqId + " Successfully");
 
     }
 
@@ -162,7 +162,7 @@ public class RequestController {
         Member voter = members.get(voterId);
 
         if (voter == null || !voter.isActive()) {
-            view.showError("Onnly Active Member");
+            view.showMessage("Onnly Active Member");
             return;
         }
 
@@ -170,23 +170,23 @@ public class RequestController {
         ChangeRequest req = findRequest(reqId);
 
         if (req == null) {
-            view.showError("Request Not Found");
+            view.showMessage("Request Not Found");
             return;
         }
 
         if (req.getStatus() != RequestStatus.PENDING) {
-            view.showError("This request already completed");
+            view.showMessage("This request already completed");
             return;
         }
 
         // R3 requester and Target can not vote
         if (voterId.equals(req.getRequesterId()) || voterId.equals(req.getTargetId())) {
-            view.showError("You cant vote");
+            view.showMessage("You cant vote");
             return;
         }
         // R3 1 vote per member
         if (req.getComment().containsKey(voterId)) {
-            view.showError("You already voted");
+            view.showMessage("You already voted");
             return;
         }
 
@@ -197,11 +197,11 @@ public class RequestController {
         } else if ("2".equals(voteInput)) {
             type = Comment.REJECT;
         } else {
-            view.showError("Invalid input");
+            view.showMessage("Invalid input");
             return;
         }
         req.getComment().put(voterId, new Vote(voterId,voter.getId(), type));
-        view.showNoti("Vote Successfully");
+        view.showMessage("Vote Successfully");
 
         evaluateRequestStatus(req);
     }
@@ -212,12 +212,12 @@ public class RequestController {
             req.setStatus(RequestStatus.APPROVED);
             Member target = members.get(req.getTargetId());
             target.setRole(req.getNewRole());
-            view.showNoti("Requset " + req.getId() + " Aprroved");
+            view.showMessage("Requset " + req.getId() + " Aprroved");
         }
 
         else if (req.getRejectedCount() >= 2) {
             req.setStatus(RequestStatus.REJECTED);
-            view.showNoti("Requset " + req.getId() + " Rejected");
+            view.showMessage("Requset " + req.getId() + " Rejected");
         }
     }
 
